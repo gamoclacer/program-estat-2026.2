@@ -12,118 +12,94 @@ arquivo_csv = (
 )
 df = pd.read_csv(arquivo_csv)
 
-# --- INTERFACE DO USUÁRIO (UI) ---
+# --- INTERFACE DO USUÁRIO (UI) — TUDO NA MESMA PÁGINA ---
 app_ui = ui.page_fluid(
     ui.tags.head(
         ui.tags.style(
             """
-            body { background-color: #f8f9fa; padding-top: 20px; }
-            .card { margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+            body { background-color: #f4f6f9; padding: 24px; }
+            .questao-card {
+                background: #ffffff;
+                border-radius: 10px;
+                padding: 20px;
+                margin-bottom: 28px;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            }
             .resposta-box {
                 background-color: #eef4ff;
                 border-left: 4px solid #0d6efd;
-                padding: 15px;
+                padding: 14px 18px;
                 border-radius: 4px;
-                margin-top: 15px;
+                margin-top: 14px;
             }
             """
         )
     ),
-    ui.h2("Reposição 3 — Análise de Vendas e Lucro (2024)"),
-    ui.p(f"Base de dados carregada: {arquivo_csv.name} ({len(df)} registros)"),
-    ui.navset_card_tab(
-        # QUESTÃO 1
-        ui.nav_panel(
-            "Questão 1: Barras (Produto)",
-            ui.h4("Vendas Totais por Produto"),
-            output_widget("plot_q1"),
-            ui.div(
-                ui.h5("Resumo dos Valores:"),
-                ui.p(
-                    "1º Livros: R$ 29.378,79 | "
-                    "2º Roupas: R$ 26.148,39 | "
-                    "3º Alimentos: R$ 23.414,17 | "
-                    "4º Eletrônicos: R$ 21.858,62"
-                ),
-                class_="resposta-box",
-            ),
+    ui.div(
+        ui.h1("Reposição 3 — Análise de Vendas e Lucro (2024)"),
+        ui.p(f"Base carregada: {arquivo_csv.name} ({len(df)} registros)"),
+        style="margin-bottom: 24px;",
+    ),
+    # --- QUESTÃO 1 ---
+    ui.div(
+        ui.h3("Questão 1 — Barras: vendas totais por produto"),
+        output_widget("plot_q1"),
+        ui.div(
+            ui.strong("Resumo: "),
+            "Livros lidera com R$ 29.378,79, seguido por Roupas (R$ 26.148,39), "
+            "Alimentos (R$ 23.414,17) e Eletrônicos (R$ 21.858,62).",
+            class_="resposta-box",
         ),
-        # QUESTÃO 2
-        ui.nav_panel(
-            "Questão 2: Barras Empilhadas",
-            ui.h4("Total de Vendas por Produto e Categoria"),
-            output_widget("plot_q2"),
-            ui.div(
-                ui.h5("Respostas:"),
-                ui.tags.ul(
-                    ui.tags.li(
-                        ui.strong("Livros: "),
-                        "A categoria Econômico domina com R$ 12.352,95 (seguida muito de perto por Premium, com R$ 12.171,01; Standard tem R$ 4.854,83).",
-                    ),
-                    ui.tags.li(
-                        ui.strong("Eletrônicos: "),
-                        "A categoria Standard domina com R$ 8.530,81 (seguida por Econômico com R$ 7.113,88 e Premium com R$ 6.213,93).",
-                    ),
-                ),
-                class_="resposta-box",
-            ),
+        class_="questao-card",
+    ),
+    # --- QUESTÃO 2 ---
+    ui.div(
+        ui.h3("Questão 2 — Barras empilhadas: vendas por produto e categoria"),
+        output_widget("plot_q2"),
+        ui.div(
+            ui.strong("Respostas: "),
+            "Em Livros, a categoria Econômico domina com R$ 12.352,95 (bem próxima de Premium, com R$ 12.171,01; Standard soma R$ 4.854,83). "
+            "Em Eletrônicos, a categoria Standard domina com R$ 8.530,81 (seguida por Econômico com R$ 7.113,88 e Premium com R$ 6.213,93).",
+            class_="resposta-box",
         ),
-        # QUESTÃO 3
-        ui.nav_panel(
-            "Questão 3: Scatter (Qtd × Vendas)",
-            ui.h4("Relação entre Quantidade e Vendas"),
-            output_widget("plot_q3"),
-            ui.div(
-                ui.h5("Respostas:"),
-                ui.p(
-                    ui.strong("Existe relação? "),
-                    "Não. A nuvem de pontos está totalmente dispersa e a correlação linear de Pearson é praticamente nula (r = -0,019)."
-                ),
-                ui.p(
-                    ui.strong("Faz sentido? Por quê? "),
-                    "Em um cenário comercial real, esperaríamos uma correlação positiva (mais unidades vendidas = maior faturamento). "
-                    "No entanto, neste conjunto de dados (provavelmente sintético/simulado para fins didáticos), os valores de quantidade e vendas foram gerados de forma independente, sem vínculo de preço unitário fixo."
-                ),
-                class_="resposta-box",
-            ),
+        class_="questao-card",
+    ),
+    # --- QUESTÃO 3 ---
+    ui.div(
+        ui.h3("Questão 3 — Scatter: quantidade × vendas"),
+        output_widget("plot_q3"),
+        ui.div(
+            ui.strong("Existe relação? Faz sentido? Por quê? "),
+            "Não há relação linear visível nem estatística (correlação de Pearson r = -0,019). "
+            "Na prática comercial não faria sentido, já que mais unidades vendidas costumam gerar maior faturamento; "
+            "aqui isso ocorre porque os dados são sintéticos e quantidade e vendas foram geradas sem vínculo direto de preço unitário.",
+            class_="resposta-box",
         ),
-        # QUESTÃO 4
-        ui.nav_panel(
-            "Questão 4: Histograma (Lucro)",
-            ui.h4("Distribuição do Lucro (nbins=20)"),
-            output_widget("plot_q4"),
-            ui.div(
-                ui.h5("Respostas:"),
-                ui.p(
-                    ui.strong("A distribuição é simétrica? "),
-                    "Não. Ela apresenta assimetria positiva (à direita), com coeficiente de assimetria de +0,69. "
-                    "A média (R$ 259,96) está deslocada à direita da mediana (R$ 231,12), pois há maior concentração de lucros baixos/moderados e uma cauda longa para valores altos."
-                ),
-                ui.p(
-                    ui.strong("Há outliers? "),
-                    "Sim, há 1 outlier superior evidente isolado na extremidade direita do histograma: uma venda de Alimentos (Premium) com lucro de R$ 731,32 (acima do limite superior de R$ 676,25 pelo critério IQR)."
-                ),
-                class_="resposta-box",
-            ),
+        class_="questao-card",
+    ),
+    # --- QUESTÃO 4 ---
+    ui.div(
+        ui.h3("Questão 4 — Histograma: distribuição do lucro"),
+        output_widget("plot_q4"),
+        ui.div(
+            ui.strong("A distribuição é simétrica? Há outliers? "),
+            "Não é simétrica: possui assimetria positiva à direita (skew = +0,69), com média (R$ 259,96) acima da mediana (R$ 231,12). "
+            "Sim, há 1 outlier superior isolado à direita: uma venda de Alimentos (Premium) com lucro de R$ 731,32.",
+            class_="resposta-box",
         ),
-        # QUESTÃO 5
-        ui.nav_panel(
-            "Questão 5: Boxplot (Lucro/Região)",
-            ui.h4("Distribuição do Lucro por Região"),
-            output_widget("plot_q5"),
-            ui.div(
-                ui.h5("Respostas:"),
-                ui.p(
-                    ui.strong("Qual região tem maior mediana de lucro? "),
-                    "A região Sul possui a maior mediana de lucro (R$ 268,79), seguida por Oeste (R$ 231,51), Leste (R$ 230,19) e Norte (R$ 205,89)."
-                ),
-                ui.p(
-                    ui.strong("Alguma tem outliers visíveis? "),
-                    "Não. Quando analisados separadamente por região, nenhum grupo apresenta pontos fora dos limites dos bigodes (whiskers) do boxplot (o máximo de R$ 731,32 na região Leste ainda fica dentro do limite superior daquele subgrupo)."
-                ),
-                class_="resposta-box",
-            ),
+        class_="questao-card",
+    ),
+    # --- QUESTÃO 5 ---
+    ui.div(
+        ui.h3("Questão 5 — Boxplot: lucro por região"),
+        output_widget("plot_q5"),
+        ui.div(
+            ui.strong("Maior mediana e outliers: "),
+            "A região Sul tem a maior mediana de lucro (R$ 268,79), seguida por Oeste (R$ 231,51), Leste (R$ 230,19) e Norte (R$ 205,89). "
+            "Nenhuma região apresenta outliers visíveis fora dos bigodes do boxplot quando analisadas separadamente.",
+            class_="resposta-box",
         ),
+        class_="questao-card",
     ),
 )
 
