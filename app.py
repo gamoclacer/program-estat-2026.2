@@ -1,170 +1,219 @@
 from pathlib import Path
 import pandas as pd
-from shiny import App, render, ui
-from shinywidgets import output_widget, render_widget
 import plotly.express as px
+from shiny import App, ui
+from shinywidgets import output_widget, render_widget
 
-# O script procura o arquivo dados_vendas_2024.csv na mesma pasta do app.py
-DATA_PATH = Path(__file__).parent / "dados_vendas_2024.csv"
+# Carregamento do dataset (suporta ambos os nomes de arquivo)
+arquivo_csv = (
+    Path("dados_vendas_2024.csv")
+    if Path("dados_vendas_2024.csv").exists()
+    else Path("vendas.csv")
+)
+df = pd.read_csv(arquivo_csv)
 
-if not DATA_PATH.exists():
-    DATA_PATH = "dados_vendas_2024.csv"
-
-df = pd.read_csv(DATA_PATH)
-
-# Identificação das variáveis numéricas e opções de filtro
-num_vars = ["vendas", "quantidade", "lucro"]
-regioes_opcoes = ["Todas"] + sorted(df["regiao"].unique().tolist())
-
-# 2. Interface do Usuário (UI)
-app_ui = ui.page_sidebar(
-    ui.sidebar(
-        ui.h4("Painel de Controle"),
-        ui.hr(),
-        # Entrada 1: Filtro de Região (Select)
-        ui.input_select(
-            id="filtro_regiao",
-            label="1. Selecione a Região:",
-            choices=regioes_opcoes,
-            selected="Todas"
-        ),
-        # Entrada 2: Slider para Filtrar Intervalo de Vendas (Slider)
-        ui.input_slider(
-            id="filtro_vendas",
-            label="2. Intervalo de Vendas (R$):",
-            min=float(df["vendas"].min()),
-            max=float(df["vendas"].max()),
-            value=[float(df["vendas"].min()), float(df["vendas"].max())],
-            step=10.0
-        ),
-        # Entrada 3: Seleção da Variável Categórica para Agrupamento (Select)
-        ui.input_select(
-            id="var_agrupamento",
-            label="3. Agrupar/Colorir por:",
-            choices={"produto": "Produto", "categoria": "Categoria", "regiao": "Região"},
-            selected="produto"
-        ),
-        width=320
+# --- INTERFACE DO USUÁRIO (UI) ---
+app_ui = ui.page_fluid(
+    ui.tags.head(
+        ui.tags.style(
+            """
+            body { background-color: #f8f9fa; padding-top: 20px; }
+            .card { margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+            .resposta-box {
+                background-color: #eef4ff;
+                border-left: 4px solid #0d6efd;
+                padding: 15px;
+                border-radius: 4px;
+                margin-top: 15px;
+            }
+            """
+        )
     ),
-    
-    # Título e Descrição da Aplicação
-    ui.h2("📊 Dashboard de Análise de Vendas 2024"),
-    ui.p(
-        "Este aplicativo web interativo foi desenvolvido com Shiny para Python e Plotly para explorar "
-        "o conjunto de dados de vendas de 2024. Ele permite visualizar a relação entre vendas, lucro "
-        "e quantidade, analisar distribuições e acompanhar estatísticas descritivas dinâmicas."
-    ),
-    ui.hr(),
-    
-    # Layout de Gráficos (2 Gráficos Plotly lado a lado)
-    ui.layout_columns(
-        ui.card(
-            ui.card_header("Gráfico de Dispersão: Vendas vs. Lucro"),
-            output_widget("grafico_scatter")
+    ui.h2("Reposição 3 — Análise de Vendas e Lucro (2024)"),
+    ui.p(f"Base de dados carregada: {arquivo_csv.name} ({len(df)} registros)"),
+    ui.navset_card_tab(
+        # QUESTÃO 1
+        ui.nav_panel(
+            "Questão 1: Barras (Produto)",
+            ui.h4("Vendas Totais por Produto"),
+            output_widget("plot_q1"),
+            ui.div(
+                ui.h5("Resumo dos Valores:"),
+                ui.p(
+                    "1º Livros: R$ 29.378,79 | "
+                    "2º Roupas: R$ 26.148,39 | "
+                    "3º Alimentos: R$ 23.414,17 | "
+                    "4º Eletrônicos: R$ 21.858,62"
+                ),
+                class_="resposta-box",
+            ),
         ),
-        ui.card(
-            ui.card_header("Distribuição: Boxplot de Vendas"),
-            output_widget("grafico_boxplot")
+        # QUESTÃO 2
+        ui.nav_panel(
+            "Questão 2: Barras Empilhadas",
+            ui.h4("Total de Vendas por Produto e Categoria"),
+            output_widget("plot_q2"),
+            ui.div(
+                ui.h5("Respostas:"),
+                ui.tags.ul(
+                    ui.tags.li(
+                        ui.strong("Livros: "),
+                        "A categoria Econômico domina com R$ 12.352,95 (seguida muito de perto por Premium, com R$ 12.171,01; Standard tem R$ 4.854,83).",
+                    ),
+                    ui.tags.li(
+                        ui.strong("Eletrônicos: "),
+                        "A categoria Standard domina com R$ 8.530,81 (seguida por Econômico com R$ 7.113,88 e Premium com R$ 6.213,93).",
+                    ),
+                ),
+                class_="resposta-box",
+            ),
         ),
-        col_widths=(6, 6)
+        # QUESTÃO 3
+        ui.nav_panel(
+            "Questão 3: Scatter (Qtd × Vendas)",
+            ui.h4("Relação entre Quantidade e Vendas"),
+            output_widget("plot_q3"),
+            ui.div(
+                ui.h5("Respostas:"),
+                ui.p(
+                    ui.strong("Existe relação? "),
+                    "Não. A nuvem de pontos está totalmente dispersa e a correlação linear de Pearson é praticamente nula (r = -0,019)."
+                ),
+                ui.p(
+                    ui.strong("Faz sentido? Por quê? "),
+                    "Em um cenário comercial real, esperaríamos uma correlação positiva (mais unidades vendidas = maior faturamento). "
+                    "No entanto, neste conjunto de dados (provavelmente sintético/simulado para fins didáticos), os valores de quantidade e vendas foram gerados de forma independente, sem vínculo de preço unitário fixo."
+                ),
+                class_="resposta-box",
+            ),
+        ),
+        # QUESTÃO 4
+        ui.nav_panel(
+            "Questão 4: Histograma (Lucro)",
+            ui.h4("Distribuição do Lucro (nbins=20)"),
+            output_widget("plot_q4"),
+            ui.div(
+                ui.h5("Respostas:"),
+                ui.p(
+                    ui.strong("A distribuição é simétrica? "),
+                    "Não. Ela apresenta assimetria positiva (à direita), com coeficiente de assimetria de +0,69. "
+                    "A média (R$ 259,96) está deslocada à direita da mediana (R$ 231,12), pois há maior concentração de lucros baixos/moderados e uma cauda longa para valores altos."
+                ),
+                ui.p(
+                    ui.strong("Há outliers? "),
+                    "Sim, há 1 outlier superior evidente isolado na extremidade direita do histograma: uma venda de Alimentos (Premium) com lucro de R$ 731,32 (acima do limite superior de R$ 676,25 pelo critério IQR)."
+                ),
+                class_="resposta-box",
+            ),
+        ),
+        # QUESTÃO 5
+        ui.nav_panel(
+            "Questão 5: Boxplot (Lucro/Região)",
+            ui.h4("Distribuição do Lucro por Região"),
+            output_widget("plot_q5"),
+            ui.div(
+                ui.h5("Respostas:"),
+                ui.p(
+                    ui.strong("Qual região tem maior mediana de lucro? "),
+                    "A região Sul possui a maior mediana de lucro (R$ 268,79), seguida por Oeste (R$ 231,51), Leste (R$ 230,19) e Norte (R$ 205,89)."
+                ),
+                ui.p(
+                    ui.strong("Alguma tem outliers visíveis? "),
+                    "Não. Quando analisados separadamente por região, nenhum grupo apresenta pontos fora dos limites dos bigodes (whiskers) do boxplot (o máximo de R$ 731,32 na região Leste ainda fica dentro do limite superior daquele subgrupo)."
+                ),
+                class_="resposta-box",
+            ),
+        ),
     ),
-    
-    # Tabela de Estatísticas Descritivas
-    ui.card(
-        ui.card_header("📈 Estatísticas Descritivas (Atualizadas em Tempo Real)"),
-        ui.output_table("tabela_estatisticas")
-    )
 )
 
-# 3. Lógica do Servidor (Server)
+
+# --- SERVIDOR (SERVER) ---
 def server(input, output, session):
-    
-    # Função reativa interna para filtrar o DataFrame
-    def dados_filtrados():
-        df_sub = df.copy()
-        
-        # Filtro 1: Região
-        if input.filtro_regiao() != "Todas":
-            df_sub = df_sub[df_sub["regiao"] == input.filtro_regiao()]
-            
-        # Filtro 2: Intervalo de Vendas
-        val_min, val_max = input.filtro_vendas()
-        df_sub = df_sub[(df_sub["vendas"] >= val_min) & (df_sub["vendas"] <= val_max)]
-        
-        return df_sub
-
-    # Gráfico Plotly 1: Scatter Plot (Dispersão Vendas vs Lucro)
     @render_widget
-    def grafico_scatter():
-        dados = dados_filtrados()
-        var_cor = input.var_agrupamento()
-        
-        if dados.empty:
-            fig = px.scatter(title="Nenhum dado disponível para os filtros selecionados.")
-            return fig
-            
-        fig = px.scatter(
-            dados,
-            x="vendas",
-            y="lucro",
-            size="quantidade",
-            color=var_cor,
-            hover_data=["data", "produto", "categoria", "regiao"],
-            title=f"Vendas vs. Lucro (Colorido por {var_cor.capitalize()})",
-            labels={
-                "vendas": "Valor de Vendas (R$)",
-                "lucro": "Lucro (R$)",
-                "quantidade": "Qtd",
-                var_cor: var_cor.capitalize()
-            },
-            template="plotly_white"
+    def plot_q1():
+        df_q1 = (
+            df.groupby("produto", as_index=False)["vendas"]
+            .sum()
+            .sort_values("vendas", ascending=False)
         )
-        fig.update_layout(margin=dict(l=20, r=20, t=40, b=20))
-        return fig
-
-    # Gráfico Plotly 2: Boxplot da variável Vendas por grupo
-    @render_widget
-    def grafico_boxplot():
-        dados = dados_filtrados()
-        var_cor = input.var_agrupamento()
-        
-        if dados.empty:
-            fig = px.box(title="Nenhum dado disponível para os filtros selecionados.")
-            return fig
-            
-        fig = px.box(
-            dados,
-            x=var_cor,
+        fig = px.bar(
+            df_q1,
+            x="produto",
             y="vendas",
-            color=var_cor,
-            points="all",
-            title=f"Distribuição de Vendas por {var_cor.capitalize()}",
-            labels={
-                "vendas": "Valor de Vendas (R$)",
-                var_cor: var_cor.capitalize()
-            },
-            template="plotly_white"
+            color="produto",
+            text_auto=".2f",
+            title="Total de Vendas por Produto",
+            labels={"produto": "Produto", "vendas": "Total de Vendas (R$)"},
         )
-        fig.update_layout(margin=dict(l=20, r=20, t=40, b=20), showlegend=False)
+        fig.update_layout(showlegend=False)
         return fig
 
-    # Tabela reativa de estatísticas descritivas
-    @render.table
-    def tabela_estatisticas():
-        dados = dados_filtrados()
-        if dados.empty:
-            return pd.DataFrame({"Aviso": ["Nenhum registro encontrado para os filtros aplicados."]})
-        
-        # Cálculo de estatísticas descritivas das variáveis numéricas
-        stats = dados[num_vars].describe().T[["mean", "std", "min", "50%", "max"]]
-        stats.columns = ["Média", "Desvio Padrão", "Mínimo", "Mediana", "Máximo"]
-        stats.index.name = "Variável Numérica"
-        
-        res = stats.reset_index()
-        for col in ["Média", "Desvio Padrão", "Mínimo", "Mediana", "Máximo"]:
-            res[col] = res[col].apply(lambda x: f"{x:,.2f}")
-            
-        return res
+    @render_widget
+    def plot_q2():
+        df_q2 = df.groupby(["produto", "categoria"], as_index=False)["vendas"].sum()
+        fig = px.bar(
+            df_q2,
+            x="produto",
+            y="vendas",
+            color="categoria",
+            barmode="stack",
+            title="Total de Vendas por Produto e Categoria",
+            labels={
+                "produto": "Produto",
+                "vendas": "Total de Vendas (R$)",
+                "categoria": "Categoria",
+            },
+        )
+        return fig
 
-# 4. Criação da Aplicação Shiny
+    @render_widget
+    def plot_q3():
+        fig = px.scatter(
+            df,
+            x="quantidade",
+            y="vendas",
+            color="produto",
+            hover_data=["regiao", "lucro"],
+            title="Quantidade vs. Vendas por Produto",
+            labels={
+                "quantidade": "Quantidade Vendida",
+                "vendas": "Valor das Vendas (R$)",
+                "produto": "Produto",
+            },
+        )
+        return fig
+
+    @render_widget
+    def plot_q4():
+        media_lucro = df["lucro"].mean()
+        fig = px.histogram(
+            df,
+            x="lucro",
+            nbins=20,
+            title="Distribuição do Lucro",
+            labels={"lucro": "Lucro (R$)", "count": "Frequência"},
+        )
+        fig.add_vline(
+            x=media_lucro,
+            line_dash="dash",
+            line_color="red",
+            annotation_text=f"Média: R$ {media_lucro:.2f}",
+            annotation_position="top right",
+        )
+        return fig
+
+    @render_widget
+    def plot_q5():
+        fig = px.box(
+            df,
+            x="regiao",
+            y="lucro",
+            color="regiao",
+            title="Distribuição do Lucro por Região",
+            labels={"regiao": "Região", "lucro": "Lucro (R$)"},
+        )
+        return fig
+
+
 app = App(app_ui, server)
